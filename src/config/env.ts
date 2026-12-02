@@ -18,6 +18,12 @@ export const env = {
     .split(",")
     .map((url) => url.trim().replace(/\/$/, ""))
     .filter(Boolean),
+  // Optional, comma-separated. Only needed when the local resolver can't do SRV lookups
+  // for mongodb+srv:// URIs (querySrv ECONNREFUSED), e.g. "8.8.8.8,1.1.1.1".
+  dnsServers: (process.env.DNS_SERVERS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
 } as const;
 
 export const isProduction = env.nodeEnv === "production";

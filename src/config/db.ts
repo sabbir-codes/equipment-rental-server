@@ -1,6 +1,9 @@
+import dns from "node:dns";
 import { MongoClient, ServerApiVersion, type Db } from "mongodb";
 
-import { env } from "./env";
+import { env } from "./env.js";
+
+if (env.dnsServers.length > 0) dns.setServers(env.dnsServers);
 
 const client = new MongoClient(env.mongodbUri, {
   serverApi: { version: ServerApiVersion.v1, strict: true, deprecationErrors: true },
