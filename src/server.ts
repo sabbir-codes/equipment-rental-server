@@ -1,10 +1,12 @@
 import app from "./app.js";
+import { ensureIndexes } from "./config/collections.js";
 import { closeDB, connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 
 async function start() {
   try {
     await connectDB();
+    await ensureIndexes();
   } catch (error) {
     console.error("Failed to connect to MongoDB:", (error as Error).message);
     process.exit(1);
