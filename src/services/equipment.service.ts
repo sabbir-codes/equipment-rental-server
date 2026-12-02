@@ -1,8 +1,10 @@
-import type { Filter, Sort } from "mongodb";
+import type { Filter, ObjectId, Sort } from "mongodb";
 
 import { collections } from "../config/collections.js";
 import type { SortOption } from "../constants/equipment.js";
 import type { EquipmentDoc } from "../types/equipment.js";
+import type { AuthUser } from "../types/user.js";
+import { AppError } from "../utils/app-error.js";
 import type { EquipmentListQuery } from "../validators/equipment-query.js";
 
 /** Fields needed by equipment cards. */
@@ -64,6 +66,24 @@ export async function listApprovedEquipment(q: EquipmentListQuery) {
     items,
     meta: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) },
   };
+}
+
+/**
+ * Full details for one item. Non-approved items are only visible to their owner or an admin;
+ * everyone else gets a 404 so pending listings aren't discoverable.
+ */
+export async function getEquipmentDetails(id: ObjectId, user: AuthUser) {
+  const doc = await collections.equipment().findOne({ _id: id });
+  const canSeeUnapproved = user.role === "admin" || doc?.owner.id === user.id;
+  if (!doc || (doc.status !== "approved" && !canSeeUnapproved)) {
+    throw new AppError(404, "Equipment not found");
+  }
+
+  const isFavorite =
+    user.role === "customer" &&
+    (await collections.favorites().countDocuments({ userId: user.id, equipmentId: id }, { limit: 1 })) > 0;
+
+  return { ...doc, isFavorite };
 }
 
 export function listFeaturedEquipment() {
