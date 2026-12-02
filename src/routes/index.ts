@@ -1,7 +1,9 @@
 import { Router } from "express";
 
+import equipmentRoutes from "./equipment.routes.js";
+
 const router = Router();
 
-// Business routes will be mounted here, e.g. router.use("/equipment", equipmentRoutes);
+router.use("/equipment", equipmentRoutes);
 
 export default router;
