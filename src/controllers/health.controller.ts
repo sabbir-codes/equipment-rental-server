@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 
-import { pingDB } from "../config/db";
+import { pingDB } from "../config/db.js";
 
 export const getHealth: RequestHandler = async (_req, res) => {
   const dbConnected = await pingDB();

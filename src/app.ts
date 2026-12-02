@@ -1,11 +1,11 @@
 import cors from "cors";
 import express from "express";
 
-import { env } from "./config/env";
-import { errorHandler } from "./middlewares/error-handler";
-import { notFound } from "./middlewares/not-found";
-import healthRoutes from "./routes/health.routes";
-import apiRoutes from "./routes";
+import { env } from "./config/env.js";
+import { errorHandler } from "./middlewares/error-handler.js";
+import { notFound } from "./middlewares/not-found.js";
+import healthRoutes from "./routes/health.routes.js";
+import apiRoutes from "./routes/index.js";
 
 const app = express();
 

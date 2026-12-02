@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 
-import { isProduction } from "../config/env";
-import { AppError } from "../utils/app-error";
+import { isProduction } from "../config/env.js";
+import { AppError } from "../utils/app-error.js";
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   let statusCode = 500;

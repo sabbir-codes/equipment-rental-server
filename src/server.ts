@@ -1,6 +1,6 @@
-import app from "./app";
-import { closeDB, connectDB } from "./config/db";
-import { env } from "./config/env";
+import app from "./app.js";
+import { closeDB, connectDB } from "./config/db.js";
+import { env } from "./config/env.js";
 
 async function start() {
   try {
