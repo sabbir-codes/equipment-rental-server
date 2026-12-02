@@ -18,6 +18,9 @@ export const env = {
     .split(",")
     .map((url) => url.trim().replace(/\/$/, ""))
     .filter(Boolean),
+  // Better Auth JWKS endpoint on the Next.js app, e.g. http://localhost:3000/api/auth/jwks.
+  // Its origin is also the JWT issuer and audience (Better Auth's default).
+  jwksUrl: required("JWKS_URL"),
   // Optional, comma-separated. Only needed when the local resolver can't do SRV lookups
   // for mongodb+srv:// URIs (querySrv ECONNREFUSED), e.g. "8.8.8.8,1.1.1.1".
   dnsServers: (process.env.DNS_SERVERS ?? "")
