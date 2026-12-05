@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 
+import { toBookingView } from "../models/booking.model.js";
 import {
   createBooking,
   listAllBookings,
@@ -17,8 +18,8 @@ export const postBookingQuote: RequestHandler = async (req, res) => {
 
 /** Customer identity comes from the token; amount is calculated on the server. */
 export const postBooking: RequestHandler = async (req, res) => {
-  const data = await createBooking(parseCreateBooking(req.body), req.user!);
-  res.status(201).json({ success: true, message: "Booking created — complete payment to confirm it", data });
+  const booking = await createBooking(parseCreateBooking(req.body), req.user!);
+  res.status(201).json({ success: true, message: "Booking created — complete payment to confirm it", data: toBookingView(booking) });
 };
 
 export const getMyBookings: RequestHandler = async (req, res) => {

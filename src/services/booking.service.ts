@@ -133,7 +133,7 @@ export async function quoteBooking(input: QuoteInput) {
  * concurrent bookings for the same item then conflict on that write, MongoDB retries the
  * loser, and its availability check sees the winner's booking — so units can't be oversold.
  */
-export async function createBooking(input: CreateBookingInput, customer: AuthUser) {
+export async function createBooking(input: CreateBookingInput, customer: AuthUser): Promise<BookingDoc> {
   const session = getMongoClient().startSession();
   try {
     let created: BookingDoc | undefined;
@@ -176,7 +176,38 @@ export async function createBooking(input: CreateBookingInput, customer: AuthUse
       });
       await collections.bookings().insertOne(created, { session });
     });
-    return toBookingView(created!);
+    return created!;
+  } finally {
+    await session.endSession();
+  }
+}
+
+/**
+ * A payment succeeded for a booking that is no longer holding units (its hold lapsed and it
+ * was cancelled). Re-checks availability under the same equipment lock as createBooking:
+ * confirms it if the units are still free, otherwise reports a conflict so the caller refunds.
+ */
+export async function reconfirmLapsedBooking(booking: BookingDoc): Promise<"confirmed" | "conflict"> {
+  const session = getMongoClient().startSession();
+  try {
+    let outcome: "confirmed" | "conflict" = "conflict";
+    await session.withTransaction(async () => {
+      const equipment = await collections
+        .equipment()
+        .findOneAndUpdate({ _id: booking.equipmentId }, { $set: { bookingLock: new ObjectId() } }, { session, returnDocument: "after" });
+      const reserved = await reservedUnits(booking, session);
+      if (!equipment || booking.quantity > equipment.availableQuantity - reserved) {
+        outcome = "conflict";
+        return;
+      }
+      await collections.bookings().updateOne(
+        { _id: booking._id },
+        { $set: { bookingStatus: "confirmed", paymentStatus: "paid", holdExpiresAt: null, updatedAt: new Date() } },
+        { session },
+      );
+      outcome = "confirmed";
+    });
+    return outcome;
   } finally {
     await session.endSession();
   }
