@@ -1,13 +1,22 @@
 import type { Filter, ObjectId, Sort } from "mongodb";
 
 import { collections } from "../config/collections.js";
+import { RESERVING_BOOKING_STATUSES } from "../constants/booking.js";
 import type { SortOption } from "../constants/equipment.js";
-import { equipmentSummaryProjection, toEquipmentDetails, toEquipmentSummary } from "../models/equipment.model.js";
+import {
+  equipmentSummaryProjection,
+  newEquipmentDoc,
+  toEquipmentDetails,
+  toEquipmentSummary,
+  type NewEquipmentInput,
+} from "../models/equipment.model.js";
 import { canViewEquipment } from "../policies/equipment.policy.js";
 import type { EquipmentDoc } from "../types/equipment.js";
 import type { AuthUser } from "../types/user.js";
 import { AppError } from "../utils/app-error.js";
-import { toCents } from "../utils/money.js";
+import { startOfUtcDay } from "../utils/dates.js";
+import { fromCents, toCents } from "../utils/money.js";
+import type { StatusUpdate } from "../validators/equipment.js";
 import type { EquipmentListQuery } from "../validators/equipment-query.js";
 
 const sortBy: Record<SortOption, Sort> = {
@@ -85,4 +94,84 @@ export async function listFeaturedEquipment() {
     .limit(6)
     .toArray();
   return docs.map(toEquipmentSummary);
+}
+
+// ---------------------------------------------------------------------------
+// Owner / admin management
+// ---------------------------------------------------------------------------
+
+/** Owner creates a listing. Status is always "pending"; owner comes from the verified user. */
+export async function createEquipment(input: NewEquipmentInput, user: AuthUser) {
+  const doc = newEquipmentDoc(input, user);
+  await collections.equipment().insertOne(doc);
+  return toEquipmentDetails(doc, { isFavorite: false });
+}
+
+/** "My Equipment" table: every listing the owner has, any status, newest first. */
+export async function listOwnerEquipment(ownerId: string) {
+  const docs = await collections
+    .equipment()
+    .find({ ownerId })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+  return docs.map((doc) => ({
+    ...toEquipmentSummary(doc),
+    status: doc.status,
+    rejectionReason: doc.rejectionReason ?? null,
+    updatedAt: doc.updatedAt,
+  }));
+}
+
+/** Applies validated owner edits. Ownership was checked by verifyEquipmentOwner. Status is never touched. */
+export async function updateEquipment(existing: EquipmentDoc, changes: Partial<NewEquipmentInput>) {
+  const { rentalPrice, ...rest } = changes;
+  const set: Partial<EquipmentDoc> = { ...rest, updatedAt: new Date() };
+  if (rentalPrice !== undefined) set.rentalPriceCents = toCents(rentalPrice);
+
+  const updated = await collections
+    .equipment()
+    .findOneAndUpdate({ _id: existing._id }, { $set: set }, { returnDocument: "after" });
+  if (!updated) throw new AppError(404, "Equipment not found");
+  return toEquipmentDetails(updated, { isFavorite: false });
+}
+
+/**
+ * Deletes a listing and its favorites. Refused while paid bookings still hold
+ * units for today or a future date, so renters aren't left with orphaned rentals.
+ */
+export async function deleteEquipment(existing: EquipmentDoc) {
+  const activeBookings = await collections.bookings().countDocuments(
+    {
+      equipmentId: existing._id,
+      bookingStatus: { $in: RESERVING_BOOKING_STATUSES },
+      endDate: { $gte: startOfUtcDay() },
+    },
+    { limit: 1 },
+  );
+  if (activeBookings > 0) {
+    throw new AppError(409, "This equipment has upcoming or active rentals and can't be deleted yet");
+  }
+
+  await collections.equipment().deleteOne({ _id: existing._id });
+  await collections.favorites().deleteMany({ equipmentId: existing._id });
+}
+
+/** Admin moderation: approve or reject (with an optional reason). */
+export async function setEquipmentStatus(id: ObjectId, { status, reason }: StatusUpdate) {
+  const updated = await collections
+    .equipment()
+    .findOneAndUpdate(
+      { _id: id },
+      { $set: { status, rejectionReason: reason, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  if (!updated) throw new AppError(404, "Equipment not found");
+  return {
+    _id: updated._id.toHexString(),
+    name: updated.name,
+    status: updated.status,
+    rejectionReason: updated.rejectionReason ?? null,
+    rentalPrice: fromCents(updated.rentalPriceCents),
+    updatedAt: updated.updatedAt,
+  };
 }
