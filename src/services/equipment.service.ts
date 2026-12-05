@@ -2,6 +2,7 @@ import type { Filter, ObjectId, Sort } from "mongodb";
 
 import { collections } from "../config/collections.js";
 import type { SortOption } from "../constants/equipment.js";
+import { canViewEquipment } from "../policies/equipment.policy.js";
 import type { EquipmentDoc } from "../types/equipment.js";
 import type { AuthUser } from "../types/user.js";
 import { AppError } from "../utils/app-error.js";
@@ -74,8 +75,7 @@ export async function listApprovedEquipment(q: EquipmentListQuery) {
  */
 export async function getEquipmentDetails(id: ObjectId, user: AuthUser) {
   const doc = await collections.equipment().findOne({ _id: id });
-  const canSeeUnapproved = user.role === "admin" || doc?.owner.id === user.id;
-  if (!doc || (doc.status !== "approved" && !canSeeUnapproved)) {
+  if (!doc || !canViewEquipment(user, doc)) {
     throw new AppError(404, "Equipment not found");
   }
 
