@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "seed:equipment": "tsx src/scripts/seed-equipment.ts",
     "test": "node --import tsx --import ./src/test/setup.ts --test \"src/**/*.test.ts\"",
     "test:api": "node --env-file-if-exists=.env --import tsx --import ./src/test/setup-api.ts --test \"src/**/*.apitest.ts\""
   },
