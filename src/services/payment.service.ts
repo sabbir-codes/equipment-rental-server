@@ -8,6 +8,7 @@ import type { AuthUser } from "../types/user.js";
 import { AppError } from "../utils/app-error.js";
 import { toDateOnly } from "../utils/dates.js";
 import { toObjectId } from "../utils/object-id.js";
+import type { AdminBookingTarget } from "../validators/admin.js";
 import type { CreateBookingInput } from "../validators/booking.js";
 import { createBooking, reconfirmLapsedBooking } from "./booking.service.js";
 
@@ -241,4 +242,71 @@ export async function cancelCheckout(bookingIdParam: string, customer: AuthUser)
     );
   }
   return toBookingView((await collections.bookings().findOne({ _id: booking._id }))!);
+}
+
+// ---------------------------------------------------------------------------
+// Admin rental management
+// ---------------------------------------------------------------------------
+
+/**
+ * Admin moves a booking through its lifecycle:
+ *   confirmed -> active -> completed (paid bookings only)
+ *   pending (unpaid) -> cancelled      : releases the hold, expires the Stripe session
+ *   confirmed/active (paid) -> cancelled: refunds the payment through Stripe
+ * Every transition is conditional on the current state, so repeats can't double-refund.
+ */
+export async function adminSetBookingStatus(bookingIdParam: string, target: AdminBookingTarget) {
+  const _id = toObjectId(bookingIdParam, "bookingId");
+  const booking = await collections.bookings().findOne({ _id });
+  if (!booking) throw new AppError(404, "Booking not found");
+
+  const conflict = () =>
+    new AppError(409, `Can't change a ${booking.bookingStatus}/${booking.paymentStatus} booking to ${target}`);
+  const set = (fields: Partial<BookingDoc>) => ({ $set: { ...fields, updatedAt: now() } });
+
+  if (target === "active" || target === "completed") {
+    const from = target === "active" ? ["confirmed"] : ["confirmed", "active"];
+    const r = await collections
+      .bookings()
+      .updateOne({ _id, paymentStatus: "paid", bookingStatus: { $in: from as BookingDoc["bookingStatus"][] } }, set({ bookingStatus: target }));
+    if (!r.modifiedCount) throw conflict();
+  } else if (booking.paymentStatus === "unpaid" && booking.bookingStatus === "pending") {
+    if (booking.stripeSessionId) {
+      await getPaymentGateway()
+        .expireCheckoutSession(booking.stripeSessionId)
+        .catch(() => undefined); // already expired/completed: the webhook reconciles
+      await collections.payments().updateOne({ stripeSessionId: booking.stripeSessionId, status: "pending" }, { $set: { status: "expired", updatedAt: now() } });
+    }
+    const r = await collections
+      .bookings()
+      .updateOne({ _id, paymentStatus: "unpaid", bookingStatus: "pending" }, set({ bookingStatus: "cancelled", holdExpiresAt: null }));
+    if (!r.modifiedCount) throw conflict();
+  } else if (booking.paymentStatus === "paid" && ["confirmed", "active"].includes(booking.bookingStatus)) {
+    // Claim the booking first so concurrent requests can't refund twice.
+    const claimed = await collections
+      .bookings()
+      .findOneAndUpdate(
+        { _id, paymentStatus: "paid", bookingStatus: { $in: ["confirmed", "active"] } },
+        set({ bookingStatus: "cancelled" }),
+        { returnDocument: "after" },
+      );
+    if (!claimed) throw conflict();
+    const payment = await collections.payments().findOne({ bookingId: _id, status: "succeeded" });
+    if (payment?.stripePaymentIntentId) {
+      try {
+        await getPaymentGateway().refundPaymentIntent(payment.stripePaymentIntentId);
+      } catch (error) {
+        // Roll back so the admin can retry; nothing was refunded.
+        await collections.bookings().updateOne({ _id }, set({ bookingStatus: booking.bookingStatus }));
+        console.error("[payments] refund failed:", (error as Error).message);
+        throw new AppError(502, "Refund failed at Stripe; the booking was not cancelled");
+      }
+      await collections.payments().updateOne({ _id: payment._id }, { $set: { status: "refunded", updatedAt: now() } });
+    }
+    await collections.bookings().updateOne({ _id }, set({ paymentStatus: "refunded" }));
+  } else {
+    throw conflict();
+  }
+
+  return toBookingView((await collections.bookings().findOne({ _id }))!);
 }

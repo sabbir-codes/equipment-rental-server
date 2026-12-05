@@ -8,6 +8,8 @@ import {
   listOwnerBookings,
   quoteBooking,
 } from "../services/booking.service.js";
+import { adminSetBookingStatus } from "../services/payment.service.js";
+import { parseBookingStatusUpdate } from "../validators/admin.js";
 import { parseBookingListQuery, parseCreateBooking, parseQuoteInput } from "../validators/booking.js";
 
 /** Price + availability check before payment. Does not create a booking. */
@@ -35,4 +37,10 @@ export const getOwnerBookings: RequestHandler = async (req, res) => {
 export const getAllBookings: RequestHandler = async (req, res) => {
   const data = await listAllBookings(parseBookingListQuery(req.query as Record<string, unknown>));
   res.json({ success: true, data });
+};
+
+/** Admin: move a booking to active/completed, or cancel it (refunds paid bookings). */
+export const patchBookingStatus: RequestHandler = async (req, res) => {
+  const data = await adminSetBookingStatus(String(req.params.id), parseBookingStatusUpdate(req.body));
+  res.json({ success: true, message: `Booking ${data.bookingStatus}`, data });
 };

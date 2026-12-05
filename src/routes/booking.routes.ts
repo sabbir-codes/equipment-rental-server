@@ -4,6 +4,7 @@ import {
   getAllBookings,
   getMyBookings,
   getOwnerBookings,
+  patchBookingStatus,
   postBooking,
   postBookingQuote,
 } from "../controllers/booking.controller.js";
@@ -21,5 +22,6 @@ router.get("/owner", verifyToken, verifyOwner, getOwnerBookings);
 
 // Admin
 router.get("/", verifyToken, verifyAdmin, getAllBookings);
+router.patch("/:id/status", verifyToken, verifyAdmin, patchBookingStatus);
 
 export default router;
