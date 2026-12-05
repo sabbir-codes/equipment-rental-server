@@ -4,6 +4,7 @@ import {
   createEquipment,
   deleteEquipment,
   getEquipmentDetails,
+  listAllEquipmentForAdmin,
   listApprovedEquipment,
   listFeaturedEquipment,
   listOwnerEquipment,
@@ -13,6 +14,7 @@ import {
 import type { EquipmentDoc } from "../types/equipment.js";
 import { toObjectId } from "../utils/object-id.js";
 import { parseCreateEquipment, parseStatusUpdate, parseUpdateEquipment } from "../validators/equipment.js";
+import { parseAdminEquipmentQuery } from "../validators/admin.js";
 import { parseEquipmentQuery } from "../validators/equipment-query.js";
 
 export const getEquipmentList: RequestHandler = async (req, res) => {
@@ -55,4 +57,9 @@ export const removeEquipment: RequestHandler = async (_req, res) => {
 export const patchEquipmentStatus: RequestHandler = async (req, res) => {
   const data = await setEquipmentStatus(toObjectId(req.params.id), parseStatusUpdate(req.body));
   res.json({ success: true, message: `Equipment ${data.status}`, data });
+};
+
+export const getAllEquipmentForAdmin: RequestHandler = async (req, res) => {
+  const data = await listAllEquipmentForAdmin(parseAdminEquipmentQuery(req.query as Record<string, unknown>));
+  res.json({ success: true, data });
 };

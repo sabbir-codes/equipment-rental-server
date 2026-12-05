@@ -16,6 +16,7 @@ import type { AuthUser } from "../types/user.js";
 import { AppError } from "../utils/app-error.js";
 import { startOfUtcDay } from "../utils/dates.js";
 import { fromCents, toCents } from "../utils/money.js";
+import type { AdminEquipmentQuery } from "../validators/admin.js";
 import type { StatusUpdate } from "../validators/equipment.js";
 import type { EquipmentListQuery } from "../validators/equipment-query.js";
 
@@ -173,5 +174,40 @@ export async function setEquipmentStatus(id: ObjectId, { status, reason }: Statu
     rejectionReason: updated.rejectionReason ?? null,
     rentalPrice: fromCents(updated.rentalPriceCents),
     updatedAt: updated.updatedAt,
+  };
+}
+
+/** Admin "All Equipment": every status, with owner, searchable and filterable. */
+export async function listAllEquipmentForAdmin(q: AdminEquipmentQuery) {
+  const filter: Filter<EquipmentDoc> = {};
+  if (q.status) filter.status = q.status;
+  if (q.search) {
+    const pattern = { $regex: escapeRegex(q.search), $options: "i" };
+    filter.$or = [{ name: pattern }, { location: pattern }, { "owner.name": pattern }, { "owner.email": pattern }];
+  }
+  const [docs, total, counts] = await Promise.all([
+    collections
+      .equipment()
+      .find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((q.page - 1) * q.limit)
+      .limit(q.limit)
+      .toArray(),
+    collections.equipment().countDocuments(filter),
+    collections
+      .equipment()
+      .aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }])
+      .toArray(),
+  ]);
+  return {
+    items: docs.map((doc) => ({
+      ...toEquipmentSummary(doc),
+      status: doc.status,
+      rejectionReason: doc.rejectionReason ?? null,
+      owner: { id: doc.ownerId, ...doc.owner },
+      updatedAt: doc.updatedAt,
+    })),
+    counts: Object.fromEntries(counts.map((c) => [c._id, c.n])) as Partial<Record<EquipmentDoc["status"], number>>,
+    meta: { page: q.page, limit: q.limit, total, totalPages: Math.max(1, Math.ceil(total / q.limit)) },
   };
 }

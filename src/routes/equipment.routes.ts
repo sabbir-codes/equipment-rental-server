@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import {
+  getAllEquipmentForAdmin,
   getEquipmentById,
   getEquipmentList,
   getFeaturedEquipment,
@@ -23,7 +24,8 @@ router.get("/featured", getFeaturedEquipment);
 router.get("/mine", verifyToken, verifyOwner, getMyEquipment);
 router.post("/", verifyToken, verifyOwner, postEquipment);
 
-// Admin moderation
+// Admin
+router.get("/admin", verifyToken, verifyAdmin, getAllEquipmentForAdmin);
 router.patch("/:id/status", verifyToken, verifyAdmin, patchEquipmentStatus);
 
 // Owner of the item (or admin)
