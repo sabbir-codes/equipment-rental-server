@@ -6,6 +6,7 @@ import type { Router } from "express";
 import bookingRoutes from "./booking.routes.js";
 import equipmentRoutes from "./equipment.routes.js";
 import favoriteRoutes from "./favorite.routes.js";
+import userRoutes from "./user.routes.js";
 
 interface Layer {
   name: string;
@@ -60,6 +61,14 @@ describe("route protection wiring", () => {
   it("'/mine' is registered before '/:id' so it isn't treated as an id", () => {
     const paths = (equipmentRoutes.stack as unknown as Layer[]).filter((l) => l.route).map((l) => l.route!.path);
     assert.ok(paths.indexOf("/mine") < paths.indexOf("/:id"));
+  });
+
+  it("admin routes authenticate, then require the admin role", () => {
+    assert.deepEqual(chain(equipmentRoutes, "GET", "/admin"), ["verifyToken", "requireRole(admin)", "getAllEquipmentForAdmin"]);
+    assert.deepEqual(chain(bookingRoutes, "PATCH", "/:id/status"), ["verifyToken", "requireRole(admin)", "patchBookingStatus"]);
+    for (const [method, path] of [["GET", "/"], ["PATCH", "/:id/role"]] as const) {
+      assert.deepEqual(chain(userRoutes, method, path).slice(0, 2), ["verifyToken", "requireRole(admin)"], `${method} ${path}`);
+    }
   });
 
   it("every favorites route authenticates, then requires the customer role", () => {
