@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import type { Router } from "express";
 
+import analyticsRoutes from "./analytics.routes.js";
 import bookingRoutes from "./booking.routes.js";
 import equipmentRoutes from "./equipment.routes.js";
 import favoriteRoutes from "./favorite.routes.js";
@@ -69,6 +70,11 @@ describe("route protection wiring", () => {
     for (const [method, path] of [["GET", "/"], ["PATCH", "/:id/role"]] as const) {
       assert.deepEqual(chain(userRoutes, method, path).slice(0, 2), ["verifyToken", "requireRole(admin)"], `${method} ${path}`);
     }
+  });
+
+  it("analytics: admin stats are admin-only, owner stats are owner-only", () => {
+    assert.deepEqual(chain(analyticsRoutes, "GET", "/admin"), ["verifyToken", "requireRole(admin)", "getAdminStats"]);
+    assert.deepEqual(chain(analyticsRoutes, "GET", "/owner"), ["verifyToken", "requireRole(owner)", "getOwnerStats"]);
   });
 
   it("every favorites route authenticates, then requires the customer role", () => {

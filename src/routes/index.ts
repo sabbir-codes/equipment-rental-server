@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import analyticsRoutes from "./analytics.routes.js";
 import bookingRoutes from "./booking.routes.js";
 import equipmentRoutes from "./equipment.routes.js";
 import favoriteRoutes from "./favorite.routes.js";
@@ -13,5 +14,6 @@ router.use("/favorites", favoriteRoutes);
 router.use("/bookings", bookingRoutes);
 router.use("/payments", paymentRoutes);
 router.use("/users", userRoutes);
+router.use("/analytics", analyticsRoutes);
 
 export default router;
