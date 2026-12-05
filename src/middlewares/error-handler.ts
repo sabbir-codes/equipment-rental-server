@@ -15,11 +15,14 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     message = "Invalid JSON body";
   }
 
-  if (statusCode >= 500) console.error(err);
+  // Only unexpected errors (bugs) get logged with a stack and, in development, expose it.
+  // Intentional AppErrors (incl. 503s) keep the plain { success, message } shape.
+  const unexpected = !(err instanceof AppError) && statusCode >= 500;
+  if (unexpected) console.error(err);
 
   res.status(statusCode).json({
     success: false,
     message,
-    ...(!isProduction && statusCode >= 500 && err instanceof Error ? { stack: err.stack } : {}),
+    ...(!isProduction && unexpected && err instanceof Error ? { stack: err.stack } : {}),
   });
 };
