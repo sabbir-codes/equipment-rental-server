@@ -1,28 +1,28 @@
 import type { ObjectId } from "mongodb";
 
 import { collections } from "../config/collections.js";
+import { equipmentSummaryProjection, toEquipmentSummary } from "../models/equipment.model.js";
+import type { EquipmentDoc } from "../types/equipment.js";
 import { AppError } from "../utils/app-error.js";
 
+type FavoriteRow = { favoritedAt: Date; equipment: EquipmentDoc };
+
 export async function listFavorites(userId: string) {
-  return collections
+  const rows = await collections
     .favorites()
-    .aggregate([
+    .aggregate<FavoriteRow>([
       { $match: { userId } },
       { $sort: { createdAt: -1 } },
       { $lookup: { from: "equipment", localField: "equipmentId", foreignField: "_id", as: "equipment" } },
       { $unwind: "$equipment" },
-      {
-        $project: {
-          _id: 0,
-          favoritedAt: "$createdAt",
-          equipment: {
-            _id: 1, name: 1, image: 1, category: 1, rentalPrice: 1,
-            rentalType: 1, location: 1, availableQuantity: 1, status: 1,
-          },
-        },
-      },
+      { $project: { _id: 0, favoritedAt: "$createdAt", equipment: { ...equipmentSummaryProjection, _id: 1, status: 1 } } },
     ])
     .toArray();
+
+  return rows.map(({ favoritedAt, equipment }) => ({
+    favoritedAt,
+    equipment: { ...toEquipmentSummary(equipment), status: equipment.status },
+  }));
 }
 
 export async function addFavorite(userId: string, equipmentId: ObjectId) {

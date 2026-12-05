@@ -1,10 +1,10 @@
 import { collections } from "../config/collections.js";
+import { RESERVING_BOOKING_STATUSES } from "../constants/booking.js";
 import { AppError } from "../utils/app-error.js";
-import { calculateRentalTotal, rentalDays } from "../utils/pricing.js";
+import { toDateOnly } from "../utils/dates.js";
+import { fromCents } from "../utils/money.js";
+import { calculateRentalTotalCents, rentalDays } from "../utils/pricing.js";
 import type { QuoteInput } from "../validators/booking.js";
-
-/** Booking states that hold equipment units for their date range. */
-const HOLDING_STATUSES = ["confirmed", "active"] as const;
 
 /** Units of an item already reserved by bookings overlapping [start, end]. */
 async function reservedUnits(input: QuoteInput): Promise<number> {
@@ -14,7 +14,7 @@ async function reservedUnits(input: QuoteInput): Promise<number> {
       {
         $match: {
           equipmentId: input.equipmentId,
-          bookingStatus: { $in: HOLDING_STATUSES },
+          bookingStatus: { $in: RESERVING_BOOKING_STATUSES },
           startDate: { $lte: input.endDate },
           endDate: { $gte: input.startDate },
         },
@@ -44,18 +44,23 @@ export async function quoteBooking(input: QuoteInput) {
   }
 
   const days = rentalDays(input.startDate, input.endDate);
-  const { units, total } = calculateRentalTotal(equipment.rentalPrice, equipment.rentalType, days, input.quantity);
+  const { units, totalCents } = calculateRentalTotalCents(
+    equipment.rentalPriceCents,
+    equipment.rentalType,
+    days,
+    input.quantity,
+  );
 
   return {
-    equipmentId: equipment._id,
-    startDate: input.startDate.toISOString().slice(0, 10),
-    endDate: input.endDate.toISOString().slice(0, 10),
+    equipmentId: equipment._id.toHexString(),
+    startDate: toDateOnly(input.startDate),
+    endDate: toDateOnly(input.endDate),
     quantity: input.quantity,
     days,
     billableUnits: units,
     rentalType: equipment.rentalType,
-    unitPrice: equipment.rentalPrice,
-    totalAmount: total,
+    unitPrice: fromCents(equipment.rentalPriceCents),
+    totalAmount: fromCents(totalCents),
     available,
   };
 }

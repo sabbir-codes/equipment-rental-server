@@ -1,10 +1,10 @@
 import type { EquipmentDoc } from "../types/equipment.js";
 import type { AuthUser } from "../types/user.js";
 
-type EquipmentAccess = Pick<EquipmentDoc, "status" | "owner">;
+type EquipmentAccess = Pick<EquipmentDoc, "status" | "ownerId">;
 
 /** The listing's owner (by verified user id). */
-export const isEquipmentOwner = (user: AuthUser, equipment: EquipmentAccess) => equipment.owner.id === user.id;
+export const isEquipmentOwner = (user: AuthUser, equipment: EquipmentAccess) => equipment.ownerId === user.id;
 
 /** Approved items are visible to any signed-in user; pending/rejected only to their owner or an admin. */
 export function canViewEquipment(user: AuthUser, equipment: EquipmentAccess): boolean {

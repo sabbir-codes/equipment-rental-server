@@ -6,7 +6,7 @@ import { makeUser } from "../test/helpers.js";
 import { canManageEquipment, canViewEquipment } from "./equipment.policy.js";
 
 const owner = makeUser("owner");
-const item = (status: EquipmentStatus) => ({ status, owner: { id: owner.id, name: "O", email: "o@test.dev" } });
+const item = (status: EquipmentStatus) => ({ status, ownerId: owner.id });
 
 describe("canViewEquipment", () => {
   it("approved items are visible to every signed-in role", () => {

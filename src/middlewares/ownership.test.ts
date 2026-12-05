@@ -14,7 +14,8 @@ const equipment = {
   _id: equipmentId,
   name: "Excavator",
   status: "approved",
-  owner: { id: owner.id, name: owner.name, email: owner.email },
+  ownerId: owner.id,
+  owner: { name: owner.name, email: owner.email },
 } as EquipmentDoc;
 
 const verifyEquipmentOwner = createVerifyEquipmentOwner({
