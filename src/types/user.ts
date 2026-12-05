@@ -8,7 +8,7 @@ export interface UserDoc {
   name: string;
   email: string;
   image?: string | null;
-  role?: Role;
+  role?: Role | null;
   phone?: string | null;
   address?: string | null;
   createdAt: Date;
