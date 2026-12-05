@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import { ObjectId } from "mongodb";
 
 import { collections } from "../config/collections.js";
@@ -9,6 +9,17 @@ import { AppError } from "../utils/app-error.js";
 
 const jwks = createRemoteJWKSet(new URL(env.jwksUrl));
 const issuer = new URL(env.jwksUrl).origin;
+
+/**
+ * True when the key set couldn't be fetched (as opposed to a bad token):
+ * network errors surface as non-JOSE errors, timeouts as ERR_JWKS_TIMEOUT, and
+ * non-200 / unparsable JWKS responses as the generic ERR_JOSE_GENERIC.
+ * Token problems (bad signature, expired, wrong claims, unknown kid) have specific codes.
+ */
+function isJwksUnavailable(error: unknown): boolean {
+  if (!(error instanceof errors.JOSEError)) return true;
+  return error.code === errors.JWKSTimeout.code || error.code === errors.JOSEError.code;
+}
 
 /**
  * Verifies the Better Auth JWT (Authorization: Bearer <token>) against the
@@ -23,7 +34,11 @@ export const verifyToken: RequestHandler = async (req, _res, next) => {
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer, audience: issuer });
     userId = payload.sub;
-  } catch {
+  } catch (error) {
+    if (isJwksUnavailable(error)) {
+      console.error("[auth] JWKS unavailable:", (error as Error).message);
+      return next(new AppError(503, "Authentication service is temporarily unavailable. Please try again."));
+    }
     return next(new AppError(401, "Invalid or expired token"));
   }
 
