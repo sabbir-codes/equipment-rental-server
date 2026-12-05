@@ -89,5 +89,5 @@ export async function startApiHarness() {
     jwksServer.close();
   }
 
-  return { call, createUser, db: getDB, stop };
+  return { baseUrl, call, createUser, db: getDB, stop };
 }
