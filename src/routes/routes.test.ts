@@ -37,6 +37,31 @@ describe("route protection wiring", () => {
     assert.deepEqual(chain(equipmentRoutes, "GET", "/:id"), ["verifyToken", "getEquipmentById"]);
   });
 
+  it("create and 'mine' require an owner", () => {
+    assert.deepEqual(chain(equipmentRoutes, "POST", "/"), ["verifyToken", "requireRole(owner)", "postEquipment"]);
+    assert.deepEqual(chain(equipmentRoutes, "GET", "/mine"), ["verifyToken", "requireRole(owner)", "getMyEquipment"]);
+  });
+
+  it("update and delete check role, then ownership of the item", () => {
+    for (const [method, handler] of [["PATCH", "patchEquipment"], ["DELETE", "removeEquipment"]] as const) {
+      assert.deepEqual(chain(equipmentRoutes, method, "/:id"), [
+        "verifyToken",
+        "requireRole(owner|admin)",
+        "verifyEquipmentOwner",
+        handler,
+      ]);
+    }
+  });
+
+  it("status moderation is admin-only", () => {
+    assert.deepEqual(chain(equipmentRoutes, "PATCH", "/:id/status"), ["verifyToken", "requireRole(admin)", "patchEquipmentStatus"]);
+  });
+
+  it("'/mine' is registered before '/:id' so it isn't treated as an id", () => {
+    const paths = (equipmentRoutes.stack as unknown as Layer[]).filter((l) => l.route).map((l) => l.route!.path);
+    assert.ok(paths.indexOf("/mine") < paths.indexOf("/:id"));
+  });
+
   it("every favorites route authenticates, then requires the customer role", () => {
     for (const [method, path] of [["GET", "/"], ["POST", "/"], ["DELETE", "/:equipmentId"]] as const) {
       const c = chain(favoriteRoutes, method, path);
