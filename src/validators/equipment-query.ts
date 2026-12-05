@@ -23,6 +23,8 @@ export interface EquipmentListQuery {
 }
 
 const MAX_LIMIT = 24;
+/** Caps the DB skip for absurd page numbers (results are simply empty past the end). */
+const MAX_PAGE = 10_000;
 
 function single(value: unknown): string | undefined {
   const v = Array.isArray(value) ? value[0] : value;
@@ -63,7 +65,7 @@ export function parseEquipmentQuery(query: Record<string, unknown>): EquipmentLi
     minPrice,
     maxPrice,
     sort: oneOf("sort", query.sort, SORT_OPTIONS) ?? "newest",
-    page: number("page", query.page, { min: 1, integer: true }) ?? 1,
+    page: Math.min(number("page", query.page, { min: 1, integer: true }) ?? 1, MAX_PAGE),
     limit: Math.min(number("limit", query.limit, { min: 1, integer: true }) ?? 9, MAX_LIMIT),
   };
 }
