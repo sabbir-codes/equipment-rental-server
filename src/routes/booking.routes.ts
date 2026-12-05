@@ -1,11 +1,25 @@
 import { Router } from "express";
 
-import { postBookingQuote } from "../controllers/booking.controller.js";
-import { verifyRenter, verifyToken } from "../middlewares/auth.js";
+import {
+  getAllBookings,
+  getMyBookings,
+  getOwnerBookings,
+  postBooking,
+  postBookingQuote,
+} from "../controllers/booking.controller.js";
+import { verifyAdmin, verifyOwner, verifyRenter, verifyToken } from "../middlewares/auth.js";
 
 const router = Router();
 
-// Customers only
+// Customer
 router.post("/quote", verifyToken, verifyRenter, postBookingQuote);
+router.post("/", verifyToken, verifyRenter, postBooking);
+router.get("/my", verifyToken, verifyRenter, getMyBookings);
+
+// Owner
+router.get("/owner", verifyToken, verifyOwner, getOwnerBookings);
+
+// Admin
+router.get("/", verifyToken, verifyAdmin, getAllBookings);
 
 export default router;

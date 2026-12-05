@@ -72,4 +72,11 @@ describe("route protection wiring", () => {
   it("booking quote authenticates, then requires the customer role", () => {
     assert.deepEqual(chain(bookingRoutes, "POST", "/quote"), ["verifyToken", "requireRole(customer)", "postBookingQuote"]);
   });
+
+  it("booking routes: customer creates and lists own, owner lists rentals, admin lists all", () => {
+    assert.deepEqual(chain(bookingRoutes, "POST", "/"), ["verifyToken", "requireRole(customer)", "postBooking"]);
+    assert.deepEqual(chain(bookingRoutes, "GET", "/my"), ["verifyToken", "requireRole(customer)", "getMyBookings"]);
+    assert.deepEqual(chain(bookingRoutes, "GET", "/owner"), ["verifyToken", "requireRole(owner)", "getOwnerBookings"]);
+    assert.deepEqual(chain(bookingRoutes, "GET", "/"), ["verifyToken", "requireRole(admin)", "getAllBookings"]);
+  });
 });
