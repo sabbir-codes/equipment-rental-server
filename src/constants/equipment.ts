@@ -7,6 +7,16 @@ export const CATEGORIES = [
   "event",
 ] as const;
 
+/** Display names (kept in sync with the client's config/categories.ts) — used for search. */
+export const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
+  construction: "Construction Equipment",
+  photography: "Photography Equipment",
+  vehicles: "Vehicles & Transportation",
+  agriculture: "Agriculture Equipment",
+  electronics: "Electronics",
+  event: "Event Equipment",
+};
+
 export const RENTAL_TYPES = ["daily", "weekly", "monthly"] as const;
 export const EQUIPMENT_STATUSES = ["pending", "approved", "rejected"] as const;
 export const AVAILABILITY = ["available", "unavailable"] as const;

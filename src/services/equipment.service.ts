@@ -2,7 +2,7 @@ import type { Filter, ObjectId, Sort } from "mongodb";
 
 import { collections } from "../config/collections.js";
 import { RESERVING_BOOKING_STATUSES } from "../constants/booking.js";
-import type { SortOption } from "../constants/equipment.js";
+import { CATEGORIES, CATEGORY_LABELS, type Category, type SortOption } from "../constants/equipment.js";
 import {
   equipmentSummaryProjection,
   newEquipmentDoc,
@@ -28,12 +28,22 @@ const sortBy: Record<SortOption, Sort> = {
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function buildFilter(q: EquipmentListQuery): Filter<EquipmentDoc> {
+/** Category slugs whose slug or display name contains the search text ("photo" -> photography). */
+export function categoriesMatching(search: string): Category[] {
+  const needle = search.trim().toLowerCase();
+  if (!needle) return [];
+  return CATEGORIES.filter((slug) => slug.includes(needle) || CATEGORY_LABELS[slug].toLowerCase().includes(needle));
+}
+
+/** Public catalogue filter. Exported for unit tests. */
+export function buildFilter(q: EquipmentListQuery): Filter<EquipmentDoc> {
   const filter: Filter<EquipmentDoc> = { status: "approved" };
 
+  // Search matches title, location, or category (by slug or display name).
   if (q.search) {
     const pattern = { $regex: escapeRegex(q.search), $options: "i" };
-    filter.$or = [{ name: pattern }, { location: pattern }];
+    const categories = categoriesMatching(q.search);
+    filter.$or = [{ name: pattern }, { location: pattern }, ...(categories.length ? [{ category: { $in: categories } }] : [])];
   }
   if (q.category) filter.category = q.category;
   if (q.rentalType) filter.rentalType = q.rentalType;
