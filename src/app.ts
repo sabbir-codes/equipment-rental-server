@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 
 import { env } from "./config/env.js";
+import { stripeWebhook } from "./controllers/payment.controller.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
 import healthRoutes from "./routes/health.routes.js";
@@ -11,7 +12,9 @@ const app = express();
 
 app.disable("x-powered-by");
 app.use(cors({ origin: env.clientUrls, credentials: true }));
-// Stripe webhook (raw body) must be mounted here, before express.json().
+// Stripe webhook needs the exact raw bytes for signature verification, so it is
+// mounted before express.json().
+app.post("/api/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }), stripeWebhook);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (_req, res) => {
