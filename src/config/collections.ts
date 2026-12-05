@@ -81,6 +81,7 @@ export async function ensureIndexes() {
       { key: { ownerId: 1, createdAt: -1 } },
       { key: { equipmentId: 1, bookingStatus: 1, startDate: 1, endDate: 1 } },
       { key: { bookingStatus: 1, endDate: 1 } },
+      { key: { bookingStatus: 1, paymentStatus: 1, holdExpiresAt: 1 } },
       { key: { createdAt: -1 } },
       {
         key: { stripeSessionId: 1 },

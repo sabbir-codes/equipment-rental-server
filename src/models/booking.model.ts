@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 
+import { BOOKING_HOLD_MINUTES } from "../constants/booking.js";
 import type { BookingDoc, PaymentDoc } from "../types/booking.js";
 import type { EquipmentDoc, PersonSnapshot } from "../types/equipment.js";
 import { toDateOnly } from "../utils/dates.js";
@@ -43,6 +44,7 @@ export function newBookingDoc(input: NewBookingInput): BookingDoc {
     notes: input.notes ?? null,
     bookingStatus: "pending",
     paymentStatus: "unpaid",
+    holdExpiresAt: new Date(now.getTime() + BOOKING_HOLD_MINUTES * 60_000),
     stripeSessionId: null,
     createdAt: now,
     updatedAt: now,
@@ -64,8 +66,12 @@ export function toBookingView(doc: BookingDoc) {
     unitPrice: fromCents(doc.unitPriceCents),
     totalAmount: fromCents(doc.totalAmountCents),
     currency: doc.currency,
+    contactNumber: doc.contactNumber,
+    deliveryAddress: doc.deliveryAddress,
+    notes: doc.notes ?? null,
     bookingStatus: doc.bookingStatus,
     paymentStatus: doc.paymentStatus,
+    holdExpiresAt: doc.holdExpiresAt,
     bookedAt: doc.createdAt,
   };
 }

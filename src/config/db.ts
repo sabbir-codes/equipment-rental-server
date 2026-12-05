@@ -21,6 +21,11 @@ export async function connectDB(): Promise<Db> {
   return db;
 }
 
+/** The shared client, for sessions/transactions. */
+export function getMongoClient(): MongoClient {
+  return client;
+}
+
 export function getDB(): Db {
   if (!db) throw new Error("Database not initialized. Call connectDB() first.");
   return db;

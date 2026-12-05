@@ -32,6 +32,8 @@ export interface EquipmentDoc {
   status: EquipmentStatus;
   /** Set by an admin when status is "rejected". */
   rejectionReason?: string | null;
+  /** Internal: touched inside booking transactions to serialize reservations per item. */
+  bookingLock?: ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }

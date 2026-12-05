@@ -37,6 +37,8 @@ export interface BookingDoc {
 
   bookingStatus: BookingStatus;
   paymentStatus: BookingPaymentStatus;
+  /** While pending/unpaid, units are held until this time; null once paid or cancelled. */
+  holdExpiresAt: Date | null;
   stripeSessionId?: string | null;
 
   createdAt: Date;

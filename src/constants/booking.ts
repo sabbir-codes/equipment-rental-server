@@ -1,16 +1,19 @@
 /**
  * Booking lifecycle (what is happening with the rental):
- *   pending   -> created at checkout, awaiting payment
+ *   pending   -> created at checkout, awaiting payment (holds units until holdExpiresAt)
  *   confirmed -> paid; units are reserved for the dates
  *   active    -> rental period in progress
  *   completed -> rental period ended
- *   cancelled -> abandoned/expired checkout or cancelled by admin
+ *   cancelled -> expired/abandoned checkout or cancelled by admin
  */
 export const BOOKING_STATUSES = ["pending", "confirmed", "active", "completed", "cancelled"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
-/** Bookings in these states hold units for their date range. */
+/** Paid bookings in these states reserve units for their date range. */
 export const RESERVING_BOOKING_STATUSES = ["confirmed", "active"] as const satisfies readonly BookingStatus[];
+
+/** How long an unpaid (pending) booking holds its units while the customer pays. */
+export const BOOKING_HOLD_MINUTES = 30;
 
 /** Payment state of a booking — tracked separately from the booking lifecycle. */
 export const BOOKING_PAYMENT_STATUSES = ["unpaid", "paid", "failed", "refunded"] as const;
