@@ -1,0 +1,6 @@
+# Never upload local secrets; production values are set in Vercel's Environment Variables.
+.env
+.env.*
+# Vercel installs and builds these itself.
+node_modules
+dist
