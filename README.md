@@ -4,11 +4,12 @@ REST API for an equipment rental marketplace: owners list equipment, customers b
 
 This repository is the **Express + MongoDB backend**. The Next.js frontend lives in [equipment-rental-client](https://github.com/sabbir-codes/equipment-rental-client).
 
-## Live URL
+## Live URL & repositories
 
-- **API:** _to be added after deployment_
-- **Live site:** _to be added after deployment_
-- Health check: `GET /health`
+- **API:** https://equipment-rental-server-self.vercel.app (health check: [`/health`](https://equipment-rental-server-self.vercel.app/health))
+- **Live site:** https://equipment-rental-client-seven.vercel.app
+- **GitHub (server):** https://github.com/sabbir-codes/equipment-rental-server
+- **GitHub (client):** https://github.com/sabbir-codes/equipment-rental-client
 
 ## Key features
 
